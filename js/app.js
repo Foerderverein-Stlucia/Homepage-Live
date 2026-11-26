@@ -89,13 +89,20 @@
     }
     return String.fromCodePoint(...out);
   }
+  /* GiroCode (EPC-QR, Version 002, UTF-8): Banking-Apps füllen Empfänger, IBAN und Verwendungszweck automatisch aus. Betrag bleibt leer. */
+  function giroPayload(b, zweck) {
+    const k = (t, n) => String(t || "").replace(/[\r\n]+/g, " ").trim().slice(0, n);
+    return ["BCD", "002", "1", "SCT", k(b.bic, 11).replace(/\s/g, ""), k(b.inhaber, 70), k(b.iban, 34).replace(/\s/g, ""), "", "", "", k(zweck, 140)].join("\n");
+  }
   const anzeigeUrl = (u) => { try { return String(u).replace(/^https?:\/\//, "").replace(/^[^\/#]+/, h => h.split(".").map(x => /^xn--/i.test(x) ? punyDecode(x.slice(4)) : x).join(".")); } catch (e) { return u; } };
-  function qrSvg(text, px) {
+  function qrSvg(text, px, label, utf8) {
     if (typeof window.qrcode !== "function") return '<p class="mute small">QR-Code konnte nicht erzeugt werden.</p>';
-    const q = window.qrcode(0, "M"); q.addData(text); q.make();
+    const alt = window.qrcode.stringToBytes;
+    if (utf8 && window.qrcode.stringToBytesFuncs["UTF-8"]) window.qrcode.stringToBytes = window.qrcode.stringToBytesFuncs["UTF-8"];
+    let q; try { q = window.qrcode(0, "M"); q.addData(text); q.make(); } finally { window.qrcode.stringToBytes = alt; }
     const n = q.getModuleCount(), b = 2; let d = "";
     for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += `M${c + b} ${r + b}h1v1h-1z`;
-    return `<svg viewBox="0 0 ${n + 2 * b} ${n + 2 * b}" ${px ? `width="${px}" height="${px}"` : ""} shape-rendering="crispEdges" role="img" aria-label="QR-Code zu ${esc(text)}"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#111"/></svg>`;
+    return `<svg viewBox="0 0 ${n + 2 * b} ${n + 2 * b}" ${px ? `width="${px}" height="${px}"` : ""} shape-rendering="crispEdges" role="img" aria-label="${esc(label || "QR-Code zu " + text)}"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#111"/></svg>`;
   }
   async function teilen(titel, hash) {
     const url = linkZu(hash);
@@ -643,6 +650,9 @@
         <div><p class="mute small">IBAN</p><p class="tnum" style="font-weight:700;font-size:1.15rem;letter-spacing:.02em" id="ibanTxt">${esc(b.iban)}</p></div>
         <div class="cols"><div><p class="mute small">BIC</p><p style="font-weight:700">${esc(b.bic)}</p></div><div><p class="mute small">Bank</p><p style="font-weight:700">${esc(b.institut)}</p></div></div>
         <div><button class="btn sec small" id="kopierBtn">IBAN kopieren</button></div></div>
+      <section><h2>Per Banking-App spenden</h2>
+        <div class="card row" style="gap:20px;align-items:center;margin-top:8px"><div class="girocode" style="flex:0 0 auto">${qrSvg(giroPayload(b, "Spende " + (V.kurzname || "Förderverein Kita St. Lucia")), 190, "GiroCode für eine Spende an " + b.inhaber, true)}</div>
+        <div style="flex:1 1 220px;min-width:0"><h3>GiroCode scannen</h3><p class="mute small" style="margin-top:6px">Öffnet eure Banking-App, wählt „Überweisung per QR-Code / GiroCode scannen“ und haltet die Kamera auf diesen Code. Empfänger, IBAN und Verwendungszweck sind schon ausgefüllt. Ihr tragt nur noch den Betrag ein.</p></div></div></section>
       <section><h2>Spendenquittung</h2><p class="prose" style="margin-top:8px">${V.gemeinnuetzig ? "Der Verein ist als gemeinnützig anerkannt. Bis 300 Euro reicht dem Finanzamt der Kontoauszug als Nachweis. Für höhere Beträge stellen wir gern eine Zuwendungsbestätigung aus; gebt dafür bei der Überweisung eure Adresse an." : "Ihr braucht eine Spendenbescheinigung? Schreibt uns an " + esc(V.kontakt.email) + "."}</p></section>`;
     $("#kopierBtn").onclick = async () => { try { await navigator.clipboard.writeText(b.iban.replace(/\s/g, "")); toast("IBAN kopiert"); } catch (e) { const r = document.createRange(); r.selectNodeContents($("#ibanTxt")); getSelection().removeAllRanges(); getSelection().addRange(r); } };
   };
