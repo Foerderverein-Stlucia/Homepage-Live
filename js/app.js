@@ -128,8 +128,10 @@
     const r = (s.slice(4) + s.slice(0, 4)).replace(/[A-Z]/g, c => c.charCodeAt(0) - 55);
     let m = 0; for (const ch of r) m = (m * 10 + +ch) % 97; return m === 1;
   }
-  const termineKommend = () => I.termine.filter(t => dt(t.datum) >= heute()).sort((a, b) => a.datum.localeCompare(b.datum));
-  const termineVorbei = () => I.termine.filter(t => dt(t.datum) < heute()).sort((a, b) => b.datum.localeCompare(a.datum));
+  /* Ein Termin gilt als vorbei, sobald seine Endzeit (bzw. der Tag) vorüber ist */
+  const terminVorbei = (t) => { const [h, m] = String(t.bis || "23:59").split(":").map(Number); const e = dt(t.datum); e.setHours(h || 0, m || 0, 0, 0); return e < new Date(); };
+  const termineKommend = () => I.termine.filter(t => !terminVorbei(t)).sort((a, b) => a.datum.localeCompare(b.datum));
+  const termineVorbei = () => I.termine.filter(terminVorbei).sort((a, b) => b.datum.localeCompare(a.datum));
 
   /* ---------- Navigation ---------- */
   const TABS = [
@@ -367,9 +369,9 @@
         <p class="meta tnum">${t.von ? esc(t.von) + (t.bis ? "–" + esc(t.bis) : "") + " Uhr · " : ""}${esc(t.ort || "")}</p>
         ${kompakt ? "" : `<p style="margin-top:6px">${esc(t.text || "")}</p>`}
         <div class="acts noprint">
-          ${t.liste ? `<a class="btn small green" href="#liste-${esc(t.liste)}">${ICON.mithelfen}Helfen</a>` : ""}
+          ${t.liste && !terminVorbei(t) ? `<a class="btn small green" href="#liste-${esc(t.liste)}">${ICON.mithelfen}Helfen</a>` : ""}
           ${t.spende ? `<a class="btn small" href="#spenden">Spenden</a>` : ""}
-          ${kompakt || PREVIEW ? "" : `<button class="btn small sec" data-ics="${esc(t.id)}">${ICON.kal}In den Kalender</button>`}
+          ${kompakt || PREVIEW || terminVorbei(t) ? "" : `<button class="btn small sec" data-ics="${esc(t.id)}">${ICON.kal}In den Kalender</button>`}
         </div></div></article>`;
   }
   const istGeplant = (p) => p.status === "geplant";
