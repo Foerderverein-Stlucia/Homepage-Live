@@ -862,12 +862,20 @@ der Vorstand des {verein}`;
       <div class="list">${arr.map(n => `<div class="card row" style="justify-content:space-between;--dot:var(--pink)"><div style="min-width:0"><span class="eyebrow">${esc(datumKurzV(n.datum))}</span><h3>${esc(n.titel)}</h3></div><button class="btn sec small" data-ed="${esc(n.id)}">Bearbeiten</button></div>`).join("") || `<div class="card"><p class="mute">Noch keine Meldungen.</p></div>`}</div>`;
     const speichern = async (neuArr) => { await D.inhaltSpeichern("neuigkeiten", neuArr); A.aktualisieren({ neuigkeiten: neuArr }); };
     const editor = (n) => {
-      const neu = !n; n = n || { datum: heuteISO(), titel: "", text: "" };
+      const neu = !n; n = n || { datum: heuteISO(), titel: "", text: "" }; let nbild = n.bild || "";
       sheet(`<h2>${neu ? "Neue Meldung" : "Meldung bearbeiten"}</h2><form id="nf" style="margin-top:12px" novalidate>
         ${feld("n_datum", "Datum", n.datum, { k: "datum", type: "date" })}${feld("n_titel", "Überschrift", n.titel, { k: "titel", attrs: 'maxlength="100"' })}
         ${feld("n_text", "Text", n.text, { k: "text", type: "textarea", rows: 4 })}
+        <div class="field"><label>Bild (freiwillig)</label><div id="nVor">${nbild ? `<img src="${esc(nbild)}" alt="" style="max-height:200px;border-radius:12px">` : `<p class="mute small">Kein Bild.</p>`}</div>
+          <div class="row" style="margin-top:6px"><label class="btn sec small" for="n_datei" style="cursor:pointer">${nbild ? "Bild ersetzen" : "Bild auswählen"}</label><input id="n_datei" type="file" accept="image/*" class="sr">${nbild ? `<button class="btn ghost small" type="button" id="nBildWeg">Bild entfernen</button>` : ""}</div></div>
         <p class="err" id="nf_err" hidden></p>
         <div class="row"><button class="btn" type="submit">Speichern</button><button class="btn sec" type="button" data-zu>Abbrechen</button>${neu ? "" : `<button class="btn ghost" type="button" id="nDel" style="color:var(--err)">Löschen</button>`}</div><div id="nBox"></div></form>`, (bg, zu) => {
+        $("#n_datei", bg).onchange = async (e) => {
+          const datei = e.target.files[0]; if (!datei) return; $("#nVor", bg).innerHTML = `<p class="mute small">Bild wird hochgeladen …</p>`;
+          try { const blob = await verkleinern(datei, D.live ? 1600 : 800); nbild = await D.bildHochladen(blob, datei.name); $("#nVor", bg).innerHTML = `<img src="${esc(nbild)}" alt="" style="max-height:200px;border-radius:12px">`; }
+          catch (ex) { $("#nVor", bg).innerHTML = `<p class="err">${esc(ex.message)}</p>`; }
+        };
+        const nw = $("#nBildWeg", bg); if (nw) nw.onclick = () => { nbild = ""; $("#nVor", bg).innerHTML = `<p class="mute small">Kein Bild.</p>`; nw.remove(); };
         const del = $("#nDel", bg);
         if (del) del.onclick = () => sicherheitsfrage($("#nBox", bg), "<b>Meldung löschen?</b>", "Löschen", async () => { await speichern((IN().neuigkeiten || []).filter(x => x.id !== n.id)); zu(); toast("Gelöscht"); });
         $("#nf", bg).onsubmit = async (e) => {
@@ -875,7 +883,7 @@ der Vorstand des {verein}`;
           const d = datenSammeln(bg);
           if (!d.titel || !d.datum) { er.textContent = "Bitte Datum und Überschrift eintragen."; er.hidden = false; return; }
           const a2 = (IN().neuigkeiten || []).slice();
-          if (neu) a2.push({ ...d, id: "n" + Date.now() }); else { const i = a2.findIndex(x => x.id === n.id); a2[i] = { ...a2[i], ...d }; }
+          if (neu) a2.push({ ...d, bild: nbild, id: "n" + Date.now() }); else { const i = a2.findIndex(x => x.id === n.id); a2[i] = { ...a2[i], ...d, bild: nbild }; }
           try { await speichern(a2); zu(); toast("Gespeichert"); } catch (ex) { er.textContent = ex.message; er.hidden = false; }
         };
       });

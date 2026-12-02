@@ -407,7 +407,7 @@
   function neuigkeitenHtml() {
     const n = (I.neuigkeiten || []).slice().sort((a, b) => String(b.datum).localeCompare(String(a.datum))).slice(0, 3);
     if (!n.length) return "";
-    return `<section><div class="sec-head"><h2>Neuigkeiten</h2></div><div class="list">${n.map(x => `<article class="card" style="--dot:var(--pink)"><span class="eyebrow">${esc(datumKurz(x.datum))} ${dt(x.datum).getFullYear()}</span><h3>${esc(x.titel)}</h3>${x.text ? `<p class="prose" style="margin-top:6px;white-space:pre-line">${esc(x.text)}</p>` : ""}</article>`).join("")}</div></section>`;
+    return `<section><div class="sec-head"><h2>Neuigkeiten</h2></div><div class="list">${n.map(x => `<article class="card" style="--dot:var(--pink)"><span class="eyebrow">${esc(datumKurz(x.datum))} ${dt(x.datum).getFullYear()}</span><h3>${esc(x.titel)}</h3>${x.bild ? `<button type="button" class="nbild" data-nb="${esc(x.bild)}" aria-label="Bild vergrößern"><img src="${esc(x.bild)}" alt="${esc(x.titel)}" loading="lazy"></button>` : ""}${x.text ? `<p class="prose" style="margin-top:6px;white-space:pre-line">${esc(x.text)}</p>` : ""}</article>`).join("")}</div></section>`;
   }
 
   SEITEN.galerie = (v) => {
@@ -448,6 +448,7 @@
       ${igName() ? `<section><div class="card"><h3 class="igkopf">${ICON.insta}Folgt uns auf Instagram</h3><p class="mute" style="margin-top:4px">Aktuelle Bilder und Neuigkeiten aus dem Vereinsleben.</p><p style="margin-top:10px"><a class="btn sec" href="https://www.instagram.com/${esc(igName())}/" target="_blank" rel="noopener noreferrer">${ICON.insta}@${esc(igName())}</a></p></div></section>` : ""}
       ${V.zitat ? `<section><blockquote class="zitat"><p>„${esc(V.zitat[0])}</p><p>${esc(V.zitat[1])}“</p></blockquote></section>` : ""}`;
     const ib = $("#instStart"); if (ib) ib.onclick = installieren;
+    $$("[data-nb]", v).forEach(b => b.onclick = () => lightbox([b.dataset.nb], 0, b.querySelector("img").alt));
   };
 
   SEITEN.termine = (v) => {

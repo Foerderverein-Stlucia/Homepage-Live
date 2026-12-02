@@ -352,3 +352,7 @@ th{font-size:.78rem;text-transform:uppercase;letter-spacing:.05em;color:var(--mu
 .vfotobtn{cursor:pointer;display:block;border-radius:50%;box-shadow:0 0 0 2px var(--line,#ddd)}
 .vfotobtn:hover,.vfotobtn:focus-within{box-shadow:0 0 0 3px var(--pink,#d82477)}
 .linkbtn{background:none;border:0;padding:0;font:inherit;font-size:.8rem;color:var(--pink,#d82477);text-decoration:underline;cursor:pointer}
+
+/* Bild in Neuigkeiten */
+.nbild{display:block;width:100%;padding:0;margin:10px 0 0;border:0;background:none;cursor:zoom-in;border-radius:12px;overflow:hidden}
+.nbild img{display:block;width:100%;height:auto;max-height:560px;object-fit:contain;background:var(--tint-pink, #fbeaf2)}

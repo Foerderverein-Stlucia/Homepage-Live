@@ -1,7 +1,7 @@
 /* Service Worker: macht die App installierbar und offline lesbar.
    Bei jeder Änderung an Dateien VERSION hochzählen. */
-const VERSION = "fv-57";
-const DATEIEN = ["./", "index.html", "css/app.css?v=57", "js/config.js?v=57", "js/inhalte.js?v=57", "js/daten.js?v=57", "js/app.js?v=57", "js/verwaltung.js?v=57",
+const VERSION = "fv-58";
+const DATEIEN = ["./", "index.html", "css/app.css?v=58", "js/config.js?v=58", "js/inhalte.js?v=58", "js/daten.js?v=58", "js/app.js?v=58", "js/verwaltung.js?v=58",
   "vendor/qrcode.js", "fonts/fredoka.woff2", "fonts/source-sans-3.woff2", "fonts/caveat.woff2",
   "img/logo.png", "img/logo-punkte.png", "img/icon-192.png", "img/icon-512.png", "img/favicon.png", "manifest.webmanifest"];
 
